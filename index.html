@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Penyusun Policy Brief</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
+<style>
+  :root{
+    --ink:#1b2733; --muted:#5b6773; --line:#d5d2c8; --desk:#e6e3da;
+    --panel:#f6f4ee; --accent:#0e5a5a; --accent-d:#0a4444; --warn:#8a4b0f;
+    --sans:"IBM Plex Sans",system-ui,sans-serif; --serif:"Source Serif 4",Georgia,serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{font-family:var(--sans);color:var(--ink);background:var(--desk);line-height:1.5}
+  .layout{display:grid;grid-template-columns:360px 1fr;min-height:100vh}
+  .controls{background:var(--panel);border-right:1px solid var(--line);padding:28px 24px;position:sticky;top:0;height:100vh;overflow:auto}
+  .controls h1{font-family:var(--serif);font-size:1.5rem;line-height:1.2;margin:0 0 6px}
+  .controls p.lead{margin:0 0 20px;color:var(--muted);font-size:.9rem}
+  label{display:block;font-weight:500;font-size:.85rem;margin:14px 0 5px}
+  textarea,input,select{width:100%;font:inherit;font-size:.92rem;padding:10px 11px;border:1px solid #bdb9ab;border-radius:6px;background:#fff;color:var(--ink)}
+  textarea{min-height:150px;resize:vertical}
+  textarea:focus,input:focus,select:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+  .hint{font-size:.78rem;color:var(--muted);margin-top:4px}
+  .examples{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+  .examples button{all:unset;cursor:pointer;font-size:.8rem;color:var(--accent-d);border-left:3px solid var(--accent);padding:3px 8px;background:#e9efec}
+  .examples button:hover{background:#dbe7e2}
+  .actions{display:flex;gap:8px;margin-top:20px}
+  .btn{font:inherit;font-weight:600;font-size:.92rem;border:0;border-radius:6px;padding:11px 14px;cursor:pointer}
+  .btn.primary{background:var(--accent);color:#fff;flex:1}
+  .btn.primary:hover{background:var(--accent-d)}
+  .btn.primary:disabled{opacity:.6;cursor:wait}
+  .btn.ghost{background:#fff;border:1px solid #bdb9ab;color:var(--ink)}
+  .btn.ghost:disabled{opacity:.45;cursor:not-allowed}
+  .tools{display:flex;gap:8px;margin-top:10px}
+  .tools .btn{flex:1}
+  #pwWrap{display:none}
+  .stage{padding:28px;display:flex;justify-content:center;align-items:flex-start}
+  .paper{width:210mm;max-width:100%;min-height:297mm;background:#fff;padding:20mm 18mm;box-shadow:0 1px 3px rgba(0,0,0,.18),0 8px 24px rgba(0,0,0,.08);font-family:var(--serif);font-size:11pt;line-height:1.55;color:#18212b}
+  .empty{color:var(--muted);font-family:var(--sans);font-size:.95rem;padding-top:30mm;text-align:center}
+  .empty strong{display:block;font-family:var(--serif);font-size:1.25rem;color:var(--ink);margin-bottom:6px}
+  .status{font-family:var(--sans);padding-top:30mm;text-align:center;color:var(--muted)}
+  .spinner{width:28px;height:28px;border:3px solid #cfd8d6;border-top-color:var(--accent);border-radius:50%;margin:0 auto 14px;animation:spin 1s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){.spinner{animation-duration:3s}}
+  .error{font-family:var(--sans);background:#fbeee0;border-left:4px solid var(--warn);padding:12px 14px;color:#5a3208;margin-bottom:14px;font-size:.9rem}
+  .notice{font-family:var(--sans);font-size:.8rem;background:#f1efe7;border-left:4px solid #b9b39c;padding:8px 12px;margin:0 0 14px;color:#4a4638}
+  /* konten brief */
+  .brief h1{font-size:19pt;line-height:1.25;margin:0 0 8px;font-weight:700;color:var(--accent-d)}
+  .brief h2{font-size:12.5pt;margin:18px 0 6px;padding-bottom:3px;border-bottom:1.5px solid var(--accent);color:var(--accent-d);font-weight:700}
+  .brief h3{font-size:11pt;margin:12px 0 4px;font-weight:600}
+  .brief p{margin:0 0 8px;text-align:justify;hyphens:auto}
+  .brief ul,.brief ol{margin:0 0 8px;padding-left:20px}
+  .brief li{margin-bottom:3px}
+  .brief table{border-collapse:collapse;width:100%;margin:6px 0 10px;font-size:9.5pt;font-family:var(--sans)}
+  .brief th,.brief td{border:1px solid #b8b5a8;padding:5px 7px;text-align:left;vertical-align:top}
+  .brief th{background:#e4eeeb}
+  .brief a{color:var(--accent-d);word-break:break-all}
+  .brief h1,.brief h2,.brief h3{break-after:avoid}
+  .brief tr,.brief li{break-inside:avoid}
+  .src-note{font-family:var(--sans);font-size:9pt;color:#4a5560;margin-top:14px;border-top:1px dashed #b8b5a8;padding-top:8px}
+  .src-note ol{padding-left:18px;margin:4px 0 0}
+  .disclaimer{font-family:var(--sans);font-size:8.5pt;color:#6a7480;margin-top:16px;border-top:1px solid #d5d2c8;padding-top:8px}
+
+  @media (max-width:900px){
+    .layout{grid-template-columns:1fr}
+    .controls{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}
+    .stage{padding:12px}
+    .paper{padding:14mm 8mm;min-height:0;font-size:10.5pt}
+  }
+  @page{size:A4;margin:16mm 15mm}
+  @media print{
+    body{background:#fff}
+    .controls{display:none}
+    .layout{display:block}
+    .stage{padding:0}
+    .paper{box-shadow:none;width:auto;min-height:0;padding:0}
+    .notice,.error{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="controls">
+    <h1>Penyusun Policy Brief</h1>
+    <p class="lead">Masukkan kondisi atau data yang ingin dibahas. Aplikasi menyusun brief satu halaman A4 atau lebih, lengkap dengan data resmi, sumber, teori kebijakan, dan opsi kebijakan jangka pendek, menengah, dan panjang.</p>
+
+    <label for="topic">Kondisi atau data yang dibahas</label>
+    <textarea id="topic" maxlength="3000" placeholder="Contoh: Angka stunting di Kalimantan Tengah masih di atas target nasional dan akses air bersih di desa terpencil rendah."></textarea>
+    <div class="hint">Semakin spesifik (lokasi, tahun, angka), semakin tajam hasilnya.</div>
+    <div class="examples" id="examples">
+      <button type="button" data-t="Tingginya angka stunting pada balita di Kalimantan Tengah dibandingkan target nasional">Stunting di Kalimantan Tengah</button>
+      <button type="button" data-t="Banyaknya lulusan SMK yang menganggur dan ketidakcocokan keterampilan dengan kebutuhan industri di Indonesia">Pengangguran lulusan SMK</button>
+      <button type="button" data-t="Kebakaran hutan dan lahan gambut berulang di Kalimantan dan dampaknya terhadap kesehatan dan ekonomi">Kebakaran hutan dan lahan gambut</button>
+    </div>
+
+    <label for="region">Cakupan wilayah</label>
+    <input id="region" type="text" placeholder="Indonesia (nasional)" maxlength="200">
+
+    <label for="audience">Ditujukan kepada</label>
+    <select id="audience">
+      <option>Kepala daerah / Pemerintah daerah</option>
+      <option>Kementerian / Lembaga pusat</option>
+      <option>DPR / DPRD</option>
+      <option>Bappenas / Bappeda</option>
+      <option>Publik umum dan organisasi masyarakat sipil</option>
+    </select>
+
+    <div id="pwWrap">
+      <label for="pw">Kode akses</label>
+      <input id="pw" type="password" autocomplete="off">
+    </div>
+
+    <div class="actions">
+      <button class="btn primary" id="go" type="button">Buat policy brief</button>
+    </div>
+    <div class="tools">
+      <button class="btn ghost" id="print" type="button" disabled>Simpan PDF</button>
+      <button class="btn ghost" id="copy" type="button" disabled>Salin teks</button>
+    </div>
+    <div class="hint" style="margin-top:12px">Di dialog cetak, pilih "Save as PDF" dan matikan opsi "Headers and footers".</div>
+  </aside>
+
+  <main class="stage">
+    <article class="paper" id="paper" aria-live="polite">
+      <div class="empty"><strong>Brief Anda akan muncul di sini</strong>Isi kondisi atau data di panel kiri, lalu tekan "Buat policy brief".</div>
+    </article>
+  </main>
+</div>
+
+<script>
+(function(){
+  var $ = function(id){return document.getElementById(id)};
+  var paper=$("paper"), go=$("go"), printBtn=$("print"), copyBtn=$("copy");
+  var lastMarkdown="";
+
+  try{ var saved=sessionStorage.getItem("pb_pw"); if(saved){ $("pw").value=saved; } }catch(e){}
+
+  $("examples").addEventListener("click",function(e){
+    var t=e.target.getAttribute("data-t");
+    if(t){ $("topic").value=t; $("topic").focus(); }
+  });
+
+  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+
+  function showError(msg){
+    paper.innerHTML='<div class="error">'+esc(msg)+'</div><div class="empty"><strong>Belum ada brief</strong>Perbaiki masalah di atas lalu coba lagi.</div>';
+  }
+
+  function render(data){
+    var html=DOMPurify.sanitize(marked.parse(data.markdown));
+    var out='';
+    if(!data.searchUsed){
+      out+='<div class="notice">Pencarian web tidak aktif untuk permintaan ini (kuota habis). Angka dan sumber dihasilkan dari pengetahuan model dan wajib diverifikasi.</div>';
+    }
+    out+='<div class="brief">'+html+'</div>';
+    if(data.sources && data.sources.length){
+      out+='<div class="src-note"><strong>Tautan sumber hasil pencarian web</strong><ol>';
+      data.sources.forEach(function(s){
+        out+='<li>'+esc(s.title)+' - <a href="'+esc(s.url)+'" target="_blank" rel="noopener">'+esc(s.url)+'</a></li>';
+      });
+      out+='</ol></div>';
+    }
+    out+='<div class="disclaimer">Dokumen ini disusun dengan bantuan AI ('+esc(data.model||'')+'). Periksa kembali seluruh data, angka, dan regulasi pada sumber aslinya sebelum dipakai untuk pengambilan keputusan.</div>';
+    paper.innerHTML=out;
+    paper.querySelectorAll(".brief a").forEach(function(a){a.target="_blank";a.rel="noopener"});
+    lastMarkdown=data.markdown;
+    printBtn.disabled=false; copyBtn.disabled=false;
+    var h1=paper.querySelector("h1"); document.title=h1?h1.textContent:"Policy Brief";
+    if(window.innerWidth<=900){ paper.scrollIntoView({behavior:"smooth"}); }
+  }
+
+  go.addEventListener("click",function(){
+    var topic=$("topic").value.trim();
+    if(topic.length<10){ showError("Tuliskan kondisi atau data minimal 10 karakter."); return; }
+    go.disabled=true; go.textContent="Menyusun brief...";
+    printBtn.disabled=true; copyBtn.disabled=true;
+    paper.innerHTML='<div class="status"><div class="spinner"></div>Mencari data resmi dan menyusun analisis.<br>Proses ini biasanya 20-50 detik.</div>';
+
+    var pw=$("pw").value;
+    fetch("/api/generate",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({topic:topic,region:$("region").value.trim(),audience:$("audience").value,password:pw})
+    }).then(function(r){
+      return r.text().then(function(t){
+        var j; try{ j=JSON.parse(t); }catch(e){ j={error:"Server tidak merespons dengan benar (kode "+r.status+"). Coba lagi sebentar lagi."}; }
+        return {ok:r.ok,status:r.status,j:j};
+      });
+    }).then(function(res){
+      if(!res.ok){
+        if(res.j.needPassword){ $("pwWrap").style.display="block"; }
+        showError(res.j.error||"Terjadi kesalahan.");
+      } else {
+        try{ if(pw) sessionStorage.setItem("pb_pw",pw); }catch(e){}
+        render(res.j);
+      }
+    }).catch(function(){
+      showError("Tidak bisa terhubung ke server. Periksa koneksi internet Anda.");
+    }).then(function(){
+      go.disabled=false; go.textContent="Buat policy brief";
+    });
+  });
+
+  printBtn.addEventListener("click",function(){ window.print(); });
+
+  copyBtn.addEventListener("click",function(){
+    if(!lastMarkdown) return;
+    var done=function(){ copyBtn.textContent="Tersalin"; setTimeout(function(){copyBtn.textContent="Salin teks"},1500); };
+    if(navigator.clipboard){ navigator.clipboard.writeText(lastMarkdown).then(done); }
+  });
+})();
+</script>
+</body>
+</html>

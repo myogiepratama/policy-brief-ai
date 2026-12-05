@@ -1,0 +1,7 @@
+{
+  "name": "policy-brief-ai",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Generator policy brief berbasis Gemini (free tier) untuk Vercel",
+  "engines": { "node": ">=18" }
+}
