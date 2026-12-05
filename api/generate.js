@@ -52,20 +52,24 @@ FORMAT OUTPUT (Markdown, gunakan persis struktur heading berikut):
 (Daftar bernomor: nama sumber, judul dokumen/halaman, tahun, URL jika Anda yakin. Jangan menulis URL yang tidak Anda temukan lewat pencarian.)
 
 PANDUAN GAYA:
-- Panjang total sekitar 1.100-1.600 kata (setara minimal 1 halaman A4, idealnya 2).
+- Panjang total sekitar 900-1.300 kata (setara 1,5-2 halaman A4).
 - Kalimat lugas, tanpa basa-basi, netral, dan dapat dipertanggungjawabkan.
 - Jangan menambahkan teks di luar struktur di atas.`;
 
-async function callGemini({ key, useSearch, userPrompt }) {
+async function callGemini({ key, useSearch, thinkOff, userPrompt, timeoutMs }) {
+  const generationConfig = { temperature: 0.4, maxOutputTokens: 6000 };
+  // Matikan "thinking" agar jauh lebih cepat (tidak semua model mendukung; ada fallback di bawah)
+  if (thinkOff) generationConfig.thinkingConfig = { thinkingBudget: 0 };
+
   const body = {
     systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
     contents: [{ role: "user", parts: [{ text: userPrompt }] }],
-    generationConfig: { temperature: 0.4, maxOutputTokens: 8192 },
+    generationConfig,
   };
   if (useSearch) body.tools = [{ google_search: {} }];
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 55000);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const r = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`,
@@ -121,16 +125,28 @@ Ditujukan kepada: ${(audience || "Pembuat kebijakan").toString().slice(0, 200)}
 Susun policy brief lengkap sesuai struktur yang ditentukan.`;
 
   try {
-    let result = await callGemini({ key, useSearch: true, userPrompt });
+    // Urutan percobaan: (search + thinking off) -> (search) -> (tanpa search + thinking off) -> (polos)
+    const attempts = [
+      { useSearch: true, thinkOff: true },
+      { useSearch: true, thinkOff: false },
+      { useSearch: false, thinkOff: true },
+      { useSearch: false, thinkOff: false },
+    ];
+    const deadline = Date.now() + 270000; // total maks. 270 detik
+    let result = null;
     let searchUsed = true;
 
-    // Jika Google Search grounding gagal (mis. kuota habis), coba lagi tanpa search
-    if (!result.ok && [400, 403, 429, 500, 503].includes(result.status)) {
-      const retry = await callGemini({ key, useSearch: false, userPrompt });
-      if (retry.ok) {
-        result = retry;
-        searchUsed = false;
-      }
+    for (const a of attempts) {
+      const left = deadline - Date.now();
+      if (left < 15000) break;
+      result = await callGemini({ key, ...a, userPrompt, timeoutMs: left });
+      searchUsed = a.useSearch;
+      if (result.ok) break;
+      if (![400, 403, 429, 500, 503].includes(result.status)) break;
+    }
+
+    if (!result) {
+      return res.status(504).json({ error: "Waktu habis. Coba lagi." });
     }
 
     if (!result.ok) {
