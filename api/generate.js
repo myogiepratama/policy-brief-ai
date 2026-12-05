@@ -160,7 +160,7 @@ Ditujukan kepada: ${audienceTxt}`;
     // ---------- TAHAP 1: RISET (dengan Google Search) ----------
     if (step === "research") {
       // Kuota Google Search dihitung per model, jadi coba beberapa model bergantian
-      const models = [...new Set([process.env.GEMINI_SEARCH_MODEL, MODEL, "gemini-2.5-flash", "gemini-2.5-flash-lite"].filter(Boolean))];
+      const models = [...new Set([process.env.GEMINI_SEARCH_MODEL, MODEL, "gemini-3.5-flash", "gemini-3.5-flash-lite"].filter(Boolean))];
       const deadline = Date.now() + 50000;
       let reason = "";
       for (const model of models) {
@@ -229,7 +229,7 @@ Ditujukan kepada: ${audienceTxt}`;
     const timeout = e && e.name === "AbortError";
     return res.status(timeout ? 504 : 500).json({
       error: timeout
-        ? "AI terlalu lama menjawab. Coba lagi, atau ganti GEMINI_MODEL ke gemini-2.5-flash di Vercel."
+        ? "AI terlalu lama menjawab. Coba lagi, atau ganti GEMINI_MODEL ke gemini-3.5-flash di Vercel."
         : "Terjadi kesalahan server: " + (e?.message || e),
     });
   }
