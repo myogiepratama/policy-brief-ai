@@ -183,25 +183,41 @@
     paper.innerHTML='<div class="status"><div class="spinner"></div>Mencari data resmi dan menyusun analisis.<br>Proses ini biasanya 20-50 detik.</div>';
 
     var pw=$("pw").value;
-    fetch("/api/generate",{
-      method:"POST",
-      headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({topic:topic,region:$("region").value.trim(),audience:$("audience").value,password:pw})
-    }).then(function(r){
-      return r.text().then(function(t){
-        var j; try{ j=JSON.parse(t); }catch(e){ j={error:"Server tidak merespons dengan benar (kode "+r.status+"). Coba lagi sebentar lagi."}; }
-        return {ok:r.ok,status:r.status,j:j};
+    var base={topic:topic,region:$("region").value.trim(),audience:$("audience").value,password:pw};
+    function post(extra){
+      return fetch("/api/generate",{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify(Object.assign({},base,extra))
+      }).then(function(r){
+        return r.text().then(function(t){
+          var j; try{ j=JSON.parse(t); }catch(e){ j={error:"Server tidak merespons dengan benar (kode "+r.status+"). Coba lagi sebentar lagi."}; }
+          return {ok:r.ok,status:r.status,j:j};
+        });
       });
-    }).then(function(res){
-      if(!res.ok){
-        if(res.j.needPassword){ $("pwWrap").style.display="block"; }
-        showError(res.j.error||"Terjadi kesalahan.");
+    }
+    function setStatus(msg){ paper.innerHTML='<div class="status"><div class="spinner"></div>'+msg+'</div>'; }
+
+    setStatus("Tahap 1 dari 2: mencari data resmi di web.<br>Biasanya 15-40 detik.");
+    post({step:"research"}).then(function(r1){
+      if(!r1.ok) throw r1;
+      setStatus("Tahap 2 dari 2: menyusun policy brief.<br>Biasanya 20-50 detik.");
+      return post({step:"write",facts:r1.j.facts||""}).then(function(r2){
+        if(!r2.ok) throw r2;
+        r2.j.sources=r1.j.sources||[];
+        r2.j.searchUsed=!!(r1.j.searchUsed && r1.j.facts);
+        return r2.j;
+      });
+    }).then(function(data){
+      try{ if(pw) sessionStorage.setItem("pb_pw",pw); }catch(e){}
+      render(data);
+    }).catch(function(err){
+      if(err && err.j){
+        if(err.j.needPassword){ $("pwWrap").style.display="block"; }
+        showError(err.j.error||"Terjadi kesalahan.");
       } else {
-        try{ if(pw) sessionStorage.setItem("pb_pw",pw); }catch(e){}
-        render(res.j);
+        showError("Tidak bisa terhubung ke server. Periksa koneksi internet Anda.");
       }
-    }).catch(function(){
-      showError("Tidak bisa terhubung ke server. Periksa koneksi internet Anda.");
     }).then(function(){
       go.disabled=false; go.textContent="Buat policy brief";
     });
