@@ -64,7 +64,7 @@ Keluarkan HANYA bahan riset ringkas dalam Markdown, maksimal 500 kata, dengan ba
 **KESENJANGAN DATA** - data penting yang tidak ditemukan
 Dilarang mengarang angka, tahun, atau regulasi. Jika tidak ditemukan, tulis tidak ditemukan.`;
 
-async function callGemini({ key, system, useSearch, thinkOff, userPrompt, timeoutMs, maxTokens }) {
+async function callGemini({ key, model, system, useSearch, thinkOff, userPrompt, timeoutMs, maxTokens }) {
   const generationConfig = { temperature: 0.4, maxOutputTokens: maxTokens };
   if (thinkOff) generationConfig.thinkingConfig = { thinkingBudget: 0 };
 
@@ -79,7 +79,7 @@ async function callGemini({ key, system, useSearch, thinkOff, userPrompt, timeou
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const r = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`,
+      `https://generativelanguage.googleapis.com/v1beta/models/${model || MODEL}:generateContent`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-goog-api-key": key },
@@ -95,13 +95,13 @@ async function callGemini({ key, system, useSearch, thinkOff, userPrompt, timeou
 }
 
 // Coba dengan thinking dimatikan dulu; jika model menolak pengaturan itu, coba tanpa pengaturan
-async function run({ key, system, userPrompt, useSearch, maxTokens, budgetMs }) {
+async function run({ key, model, system, userPrompt, useSearch, maxTokens, budgetMs }) {
   const deadline = Date.now() + budgetMs;
   let result = null;
   for (const thinkOff of [true, false]) {
     const left = deadline - Date.now();
     if (left < 8000) break;
-    result = await callGemini({ key, system, useSearch, thinkOff, userPrompt, timeoutMs: left, maxTokens });
+    result = await callGemini({ key, model, system, useSearch, thinkOff, userPrompt, timeoutMs: left, maxTokens });
     if (result.ok) break;
     if (![400, 403, 500, 503].includes(result.status)) break;
   }
@@ -159,25 +159,37 @@ Ditujukan kepada: ${audienceTxt}`;
   try {
     // ---------- TAHAP 1: RISET (dengan Google Search) ----------
     if (step === "research") {
-      let result = null;
-      try {
-        result = await run({
-          key,
-          system: RESEARCH_SYSTEM,
-          userPrompt: topicBlock + "\n\nCari dan rangkum bahan riset sesuai format.",
-          useSearch: true,
-          maxTokens: 2500,
-          budgetMs: 50000,
-        });
-      } catch (e) {
-        result = null; // timeout dsb: lanjut tanpa riset
+      // Kuota Google Search dihitung per model, jadi coba beberapa model bergantian
+      const models = [...new Set([process.env.GEMINI_SEARCH_MODEL, MODEL, "gemini-2.5-flash", "gemini-2.5-flash-lite"].filter(Boolean))];
+      const deadline = Date.now() + 50000;
+      let reason = "";
+      for (const model of models) {
+        const left = deadline - Date.now();
+        if (left < 8000) break;
+        try {
+          const result = await run({
+            key,
+            model,
+            system: RESEARCH_SYSTEM,
+            userPrompt: topicBlock + "\n\nCari dan rangkum bahan riset sesuai format.",
+            useSearch: true,
+            maxTokens: 2500,
+            budgetMs: left,
+          });
+          if (result && result.ok) {
+            const { text, sources } = extract(result);
+            if (text) return res.status(200).json({ facts: text, sources, searchUsed: true, searchModel: model });
+            reason = `${model}: jawaban kosong`;
+          } else if (result) {
+            reason = `${model}: HTTP ${result.status} - ${result.data?.error?.message || "gagal"}`;
+          }
+        } catch (e) {
+          reason = `${model}: ${e && e.name === "AbortError" ? "waktu habis" : e?.message || e}`;
+          break; // waktu habis: tidak ada sisa waktu untuk model lain
+        }
       }
-      if (result && result.ok) {
-        const { text, sources } = extract(result);
-        if (text) return res.status(200).json({ facts: text, sources, searchUsed: true });
-      }
-      // Riset gagal: jangan hentikan proses, lanjut ke penulisan tanpa bahan riset
-      return res.status(200).json({ facts: "", sources: [], searchUsed: false });
+      // Riset gagal: lanjut ke penulisan tanpa bahan riset
+      return res.status(200).json({ facts: "", sources: [], searchUsed: false, reason: reason.slice(0, 400) });
     }
 
     // ---------- TAHAP 2: PENULISAN (tanpa search, lebih cepat) ----------
