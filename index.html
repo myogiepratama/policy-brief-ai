@@ -156,7 +156,7 @@
     var html=DOMPurify.sanitize(marked.parse(data.markdown));
     var out='';
     if(!data.searchUsed){
-      out+='<div class="notice">Pencarian web tidak aktif untuk permintaan ini (kuota habis). Angka dan sumber dihasilkan dari pengetahuan model dan wajib diverifikasi.</div>';
+      out+='<div class="notice">Pencarian web tidak berhasil untuk permintaan ini, sehingga angka dihasilkan dari pengetahuan model dan wajib diverifikasi.'+(data.reason?'<br>Alasan teknis: '+esc(data.reason):'')+'</div>';
     }
     out+='<div class="brief">'+html+'</div>';
     if(data.sources && data.sources.length){
@@ -206,6 +206,7 @@
         if(!r2.ok) throw r2;
         r2.j.sources=r1.j.sources||[];
         r2.j.searchUsed=!!(r1.j.searchUsed && r1.j.facts);
+        r2.j.reason=r1.j.reason||'';
         return r2.j;
       });
     }).then(function(data){
