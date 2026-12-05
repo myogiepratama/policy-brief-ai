@@ -1,5 +1,5 @@
 {
   "functions": {
-    "api/generate.js": { "maxDuration": 300 }
+    "api/generate.js": { "maxDuration": 60 }
   }
 }
